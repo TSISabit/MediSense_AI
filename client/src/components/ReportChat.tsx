@@ -1,19 +1,59 @@
 "use client";
 
-import { useState } from "react";
-import { AnalysisResponse } from "@/types/report";
-import { Bot, Send, User, Loader2, Sparkles } from "lucide-react";
-
-interface ReportChatProps {
-  result: AnalysisResponse;
-}
+import React, { useState, useRef, useEffect } from "react";
+import { Bot, Send, User, Sparkles, Maximize2, Minimize2, ArrowLeft } from "lucide-react";
 
 interface Message {
   role: "user" | "assistant";
   content: string;
 }
 
-export default function ReportChat({ result }: ReportChatProps) {
+interface ReportChatProps {
+  reportContext: string;
+  age: number;
+  gender: string;
+  apiUrl: string;
+}
+
+// **bold** এবং ### heading সুন্দরভাবে রেন্ডার করার হেল্পার
+function formatMessage(text: string) {
+  return text.split("\n").map((line, i) => {
+    const isHeading = line.trim().startsWith("###");
+    const cleanLine = isHeading ? line.replace(/^###\s*/, "") : line;
+
+    const parts = cleanLine.split(/(\*\*.*?\*\*)/g).map((part, j) => {
+      if (part.startsWith("**") && part.endsWith("**")) {
+        return (
+          <strong key={j} className="font-semibold text-slate-900">
+            {part.slice(2, -2)}
+          </strong>
+        );
+      }
+      return part;
+    });
+
+    if (isHeading) {
+      return (
+        <h4 key={i} className="font-bold text-slate-900 text-base mt-3 mb-1">
+          {parts}
+        </h4>
+      );
+    }
+
+    return (
+      <p key={i} className={line.trim() === "" ? "h-2" : "leading-relaxed"}>
+        {parts}
+      </p>
+    );
+  });
+}
+
+export default function ReportChat({
+  reportContext,
+  age,
+  gender,
+  apiUrl,
+}: ReportChatProps) {
   const [messages, setMessages] = useState<Message[]>([
     {
       role: "assistant",
@@ -23,41 +63,49 @@ export default function ReportChat({ result }: ReportChatProps) {
   ]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
+  const [isFullScreen, setIsFullScreen] = useState(false);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8001";
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, isFullScreen]);
 
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!input.trim() || sending) return;
 
-    const userMsg = input.trim();
+    const userMessage = input.trim();
     setInput("");
-    setMessages((prev) => [...prev, { role: "user", content: userMsg }]);
+    setMessages((prev) => [...prev, { role: "user", content: userMessage }]);
     setSending(true);
 
-    const reportContext = result.findings
-      .map((f) => `${f.test}: ${f.value} ${f.unit} (${f.status}, Ref: ${f.min}-${f.max})`)
-      .join("\n");
+    // মেসেজ পাঠালেই অটোমেটিক ফুল-স্ক্রিন ডেডিকেটেড চ্যাট ভিউতে নিয়ে যাবে
+    setIsFullScreen(true);
 
     try {
       const res = await fetch(`${apiUrl}/api/chat`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          message: userMsg,
-          report_context: `Report Type: ${result.report_type || "Medical Report"}\nPrimary Finding: ${result.ml_insight.category}\nSummary: ${result.ml_insight.detailed_explanation || ""}\nBiomarkers:\n${reportContext}`,
-          age: result.patient.age,
-          gender: result.patient.gender,
+          message: userMessage,
+          report_context: reportContext,
+          age,
+          gender,
         }),
       });
 
       const data = await res.json();
       if (!res.ok) throw new Error(data.detail || `Server Error (${res.status})`);
 
-      setMessages((prev) => [...prev, { role: "assistant", content: data.reply }]);
+      setMessages((prev) => [
+        ...prev,
+        { role: "assistant", content: data.reply },
+      ]);
     } catch (err: unknown) {
       const errorMessage =
-        err instanceof Error ? err.message : "সার্ভারের সাথে সংযোগ করা যাচ্ছে না।";
+        err instanceof Error
+          ? err.message
+          : "সার্ভারের সাথে সংযোগ করা যাচ্ছে না।";
       setMessages((prev) => [
         ...prev,
         { role: "assistant", content: `⚠️ Error: ${errorMessage}` },
@@ -68,73 +116,135 @@ export default function ReportChat({ result }: ReportChatProps) {
   };
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white shadow-sm">
-      <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-600 text-white">
-            <Bot className="h-5 w-5" />
+    <div
+      className={
+        isFullScreen
+          ? "fixed inset-0 z-50 bg-white flex flex-col"
+          : "bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col mt-6"
+      }
+    >
+      {/* Header */}
+      <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 bg-white shrink-0">
+        <div className="flex items-center gap-3">
+          {isFullScreen && (
+            <button
+              type="button"
+              onClick={() => setIsFullScreen(false)}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium transition cursor-pointer mr-1"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Back to Report
+            </button>
+          )}
+          <div className="w-10 h-10 rounded-xl bg-teal-600 flex items-center justify-center text-white shadow-sm">
+            <Bot className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="text-base font-bold text-slate-900">Ask MediSense AI Chatbot</h3>
-            <p className="text-xs text-slate-500">Ask follow-up questions in English or বাংলা</p>
+            <h3 className="font-bold text-slate-900 text-base">
+              Ask MediSense AI Chatbot
+            </h3>
+            <p className="text-xs text-slate-500">
+              Ask follow-up questions in English or বাংলা
+            </p>
           </div>
         </div>
-        <span className="inline-flex items-center gap-1 rounded-full bg-teal-50 px-2.5 py-1 text-xs font-medium text-teal-700">
-          <Sparkles className="h-3 w-3" /> Context-Aware AI
-        </span>
+
+        <div className="flex items-center gap-2">
+          <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-50 text-teal-700 text-xs font-medium border border-teal-100">
+            <Sparkles className="w-3.5 h-3.5" />
+            Context-Aware AI
+          </span>
+          <button
+            type="button"
+            onClick={() => setIsFullScreen((prev) => !prev)}
+            title={isFullScreen ? "Minimize Chat" : "Full Screen Chat"}
+            className="p-2 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600 transition cursor-pointer"
+          >
+            {isFullScreen ? (
+              <Minimize2 className="w-4 h-4" />
+            ) : (
+              <Maximize2 className="w-4 h-4" />
+            )}
+          </button>
+        </div>
       </div>
 
-      <div className="max-h-80 space-y-4 overflow-y-auto p-6">
+      {/* Chat Messages Area */}
+      <div
+        className={`flex-1 overflow-y-auto p-5 space-y-4 bg-slate-50/50 ${
+          isFullScreen ? "max-w-4xl w-full mx-auto" : "h-[550px]"
+        }`}
+      >
         {messages.map((msg, idx) => (
           <div
             key={idx}
             className={`flex items-start gap-3 ${
-              msg.role === "user" ? "flex-row-reverse" : ""
+              msg.role === "user" ? "justify-end" : "justify-start"
             }`}
           >
+            {msg.role === "assistant" && (
+              <div className="w-8 h-8 rounded-full bg-teal-100 text-teal-700 flex items-center justify-center shrink-0 mt-1">
+                <Bot className="w-4 h-4" />
+              </div>
+            )}
+
             <div
-              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
-                msg.role === "user" ? "bg-slate-800 text-white" : "bg-teal-100 text-teal-700"
-              }`}
-            >
-              {msg.role === "user" ? <User className="h-4 w-4" /> : <Bot className="h-4 w-4" />}
-            </div>
-            <div
-              className={`max-w-[80%] rounded-2xl px-4 py-3 text-sm leading-relaxed whitespace-pre-line ${
+              className={`rounded-2xl px-5 py-3.5 text-sm md:text-[15px] max-w-[85%] ${
                 msg.role === "user"
-                  ? "bg-slate-900 text-white"
-                  : "bg-slate-100 text-slate-800"
+                  ? "bg-slate-900 text-white rounded-tr-sm"
+                  : "bg-white text-slate-800 border border-slate-200/80 shadow-xs rounded-tl-sm"
               }`}
             >
-              {msg.content}
+              {msg.role === "assistant" ? formatMessage(msg.content) : msg.content}
             </div>
+
+            {msg.role === "user" && (
+              <div className="w-8 h-8 rounded-full bg-slate-800 text-white flex items-center justify-center shrink-0 mt-1">
+                <User className="w-4 h-4" />
+              </div>
+            )}
           </div>
         ))}
+
         {sending && (
-          <div className="flex items-center gap-2 text-xs text-slate-500">
-            <Loader2 className="h-4 w-4 animate-spin text-teal-600" />
-            <span>MediSense AI is analyzing your question...</span>
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-full bg-teal-100 text-teal-700 flex items-center justify-center">
+              <Bot className="w-4 h-4 animate-pulse" />
+            </div>
+            <div className="bg-white border border-slate-200 rounded-2xl px-4 py-3 text-sm text-slate-500">
+              MediSense AI উত্তর লিখছে...
+            </div>
           </div>
         )}
+        <div ref={messagesEndRef} />
       </div>
 
-      <form onSubmit={handleSend} className="flex gap-2 border-t border-slate-100 p-4">
-        <input
-          type="text"
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder="Ask anything about your report (e.g., আমার রিপোর্টে কী রোগের লক্ষণ দেখা যাচ্ছে?)..."
-          className="flex-1 rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
-        />
-        <button
-          type="submit"
-          disabled={sending || !input.trim()}
-          className="flex items-center gap-1.5 rounded-xl bg-teal-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-700 disabled:opacity-50"
+      {/* Input Area */}
+      <div className="p-4 border-t border-slate-200 bg-white shrink-0">
+        <form
+          onSubmit={handleSend}
+          className={`flex items-center gap-2.5 ${
+            isFullScreen ? "max-w-4xl mx-auto" : ""
+          }`}
         >
-          <Send className="h-4 w-4" />
-          <span>Send</span>
-        </button>
-      </form>
+          <input
+            type="text"
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            placeholder="Ask anything about your report (e.g., আমার রিপোর্টে কী রোগের লক্ষণ দেখা যাচ্ছে?)..."
+            className="flex-1 px-4 py-3 rounded-xl border border-teal-500/50 focus:outline-none focus:ring-2 focus:ring-teal-500 text-sm text-slate-800"
+            disabled={sending}
+          />
+          <button
+            type="submit"
+            disabled={sending || !input.trim()}
+            className="px-5 py-3 rounded-xl bg-teal-600 hover:bg-teal-700 disabled:bg-teal-300 text-white font-medium text-sm flex items-center gap-2 transition cursor-pointer shrink-0"
+          >
+            <Send className="w-4 h-4" />
+            Send
+          </button>
+        </form>
+      </div>
     </div>
   );
 }
