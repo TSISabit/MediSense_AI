@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import { Bot, Send, User, Sparkles, Maximize2, Minimize2, ArrowLeft } from "lucide-react";
+import { AnalysisResponse } from "@/types/report";
 
 interface Message {
   role: "user" | "assistant";
@@ -9,10 +10,7 @@ interface Message {
 }
 
 interface ReportChatProps {
-  reportContext: string;
-  age: number;
-  gender: string;
-  apiUrl: string;
+  result: AnalysisResponse;
 }
 
 // **bold** এবং ### heading সুন্দরভাবে রেন্ডার করার হেল্পার
@@ -48,12 +46,7 @@ function formatMessage(text: string) {
   });
 }
 
-export default function ReportChat({
-  reportContext,
-  age,
-  gender,
-  apiUrl,
-}: ReportChatProps) {
+export default function ReportChat({ result }: ReportChatProps) {
   const [messages, setMessages] = useState<Message[]>([
     {
       role: "assistant",
@@ -66,9 +59,27 @@ export default function ReportChat({
   const [isFullScreen, setIsFullScreen] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
+  const apiUrl =
+    process.env.NEXT_PUBLIC_API_URL || "https://medisense-ai-nd4m.onrender.com";
+
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, isFullScreen]);
+
+  const buildReportContext = () => {
+    const findingsText = result.findings
+      .map(
+        (f) =>
+          `- ${f.test}: ${f.value} ${f.unit} (Normal: ${f.min}-${f.max} ${f.unit}, Status: ${f.status})`
+      )
+      .join("\n");
+
+    return `Report Type: ${result.report_type}
+Primary Category: ${result.ml_insight.category}
+Summary: ${result.ml_insight.detailed_explanation}
+Findings:
+${findingsText}`;
+  };
 
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -78,8 +89,6 @@ export default function ReportChat({
     setInput("");
     setMessages((prev) => [...prev, { role: "user", content: userMessage }]);
     setSending(true);
-
-    // মেসেজ পাঠালেই অটোমেটিক ফুল-স্ক্রিন ডেডিকেটেড চ্যাট ভিউতে নিয়ে যাবে
     setIsFullScreen(true);
 
     try {
@@ -88,9 +97,9 @@ export default function ReportChat({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           message: userMessage,
-          report_context: reportContext,
-          age,
-          gender,
+          report_context: buildReportContext(),
+          age: result.patient.age,
+          gender: result.patient.gender,
         }),
       });
 
