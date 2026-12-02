@@ -6,10 +6,9 @@ from pydantic import BaseModel
 from app.ocr_engine import extract_text_from_image, extract_text_from_pdf
 from app.nlp_analyzer import parse_and_analyze
 from app.universal_ai import (
-    ACTIVE_MODEL,
     analyze_file_multimodal,
-    analyze_text_universal,
     get_client,
+    resolve_valid_models,
 )
 
 app = FastAPI(title="MediSense AI Universal API", version="4.0.0")
@@ -110,6 +109,35 @@ async def analyze_text(payload: TextAnalysisRequest):
     }
 
 def _run_chat_sync(payload: ChatRequest) -> str:
+    client = get_client()
+    if not client:
+        raise ValueError("GEMINI_API_KEY is missing on server.")
+    prompt = f"""
+    You are MediSense AI, an empathetic clinical report assistant.
+    Patient: {payload.age}-year-old {payload.gender}.
+    Analyzed Medical Report Data:
+    {payload.report_context}
+
+    User Question: {payload.message}
+
+    Instructions:
+    - Reply in the exact language the user used (Bangla if asked in Bangla, English if asked in English).
+    - Explain clearly based on the patient's specific lab values and findings above.
+    - Provide practical diet/lifestyle guidance and advise consulting a specialist doctor.
+    """
+    last_err = ""
+    for model_name in resolve_valid_models(client):
+        try:
+            response = client.models.generate_content(
+                model=model_name,
+                contents=prompt,
+            )
+            if response.text:
+                return response.text
+        except Exception as e:
+            last_err = str(e)
+            continue
+    raise RuntimeError(f"Chat failed on all models: {last_err}")
     client = get_client()
     if not client:
         raise ValueError("GEMINI_API_KEY is missing on server.")
