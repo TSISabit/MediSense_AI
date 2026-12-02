@@ -1,12 +1,13 @@
 import asyncio
 import base64
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from app.ocr_engine import extract_text_from_image, extract_text_from_pdf
 from app.nlp_analyzer import parse_and_analyze
 from app.universal_ai import (
     analyze_file_multimodal,
+    analyze_text_universal,
     get_client,
     resolve_valid_models,
 )
@@ -45,7 +46,6 @@ def health_check():
 @app.post("/api/analyze-base64")
 async def analyze_base64(payload: Base64FileRequest):
     try:
-        # Data URL হেডার থাকলে কেটে শুধু Base64 অংশ নেবে
         b64_data = payload.file_base64.split(",")[-1]
         file_bytes = base64.b64decode(b64_data)
 
@@ -121,7 +121,8 @@ def _run_chat_sync(payload: ChatRequest) -> str:
     User Question: {payload.message}
 
     Instructions:
-    - Reply in the exact language the user used (Bangla if asked in Bangla, English if asked in English).
+    - Reply in the exact language the user used (natural Bangladeshi Bangla if asked in Bangla, English if asked in English).
+    - Always greet neutrally in English (e.g., "Hello!"), and NEVER use "নমস্কার".
     - Explain clearly based on the patient's specific lab values and findings above.
     - Provide practical diet/lifestyle guidance and advise consulting a specialist doctor.
     """
@@ -138,27 +139,6 @@ def _run_chat_sync(payload: ChatRequest) -> str:
             last_err = str(e)
             continue
     raise RuntimeError(f"Chat failed on all models: {last_err}")
-    client = get_client()
-    if not client:
-        raise ValueError("GEMINI_API_KEY is missing on server.")
-    prompt = f"""
-    You are MediSense AI, an empathetic clinical report assistant.
-    Patient: {payload.age}-year-old {payload.gender}.
-    Analyzed Medical Report Data:
-    {payload.report_context}
-
-    User Question: {payload.message}
-
-    Instructions:
-    - Reply in the exact language the user used (Bangla if asked in Bangla, English if asked in English).
-    - Explain clearly based on the patient's specific lab values and findings above.
-    - Provide practical diet/lifestyle guidance and advise consulting a specialist doctor.
-    """
-    response = client.models.generate_content(
-        model=ACTIVE_MODEL,
-        contents=prompt,
-    )
-    return response.text or ""
 
 @app.post("/api/chat")
 async def chat_with_report(payload: ChatRequest):
