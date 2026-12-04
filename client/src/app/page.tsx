@@ -175,6 +175,7 @@ export default function HomePage() {
 
       <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
         {/* ১. Hero Heading (English + বাংলা) */}
+        {/* ১. Hero Heading */}
         <div className="mx-auto max-w-2xl text-center">
           <div className="inline-flex items-center gap-2 rounded-full bg-teal-100/80 px-3.5 py-1 text-xs font-semibold text-teal-800">
             <Sparkles className="h-3.5 w-3.5" />
@@ -183,14 +184,11 @@ export default function HomePage() {
           <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
             Understand Any Medical Report in Seconds
           </h1>
-          <p className="mt-1.5 text-lg font-semibold text-teal-700">
-            যেকোনো মেডিকেল রিপোর্ট বুঝুন মুহূর্তেই
-          </p>
           <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base">
             Upload any diagnostic report—CBC, Diabetes, Liver, Kidney, Thyroid,
             Lipid, Urine, or Imaging PDF/Photo. MediSense AI detects
             abnormalities, explains clinical findings, and answers your
-            questions in English & বাংলা।
+            questions in English and Bangla.
           </p>
         </div>
 
