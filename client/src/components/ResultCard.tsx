@@ -12,9 +12,16 @@ export interface FindingProps {
   status: string;
   description: string;
   interpretation: string;
+  interpretation_bn?: string;
 }
 
-export default function ResultCard({ finding }: { finding: FindingProps }) {
+export default function ResultCard({
+  finding,
+  lang = "both",
+}: {
+  finding: FindingProps;
+  lang?: "both" | "en" | "bn";
+}) {
   const status = finding.status.toUpperCase();
   const isNormal = status === "NORMAL";
   const isHigh = status === "HIGH";
@@ -22,7 +29,6 @@ export default function ResultCard({ finding }: { finding: FindingProps }) {
     finding.unit.toLowerCase() === "qualitative" ||
     (finding.min === 0 && finding.max === 0);
 
-  // রেঞ্জ মিটারে রোগীর মানের পজিশন (0% থেকে 100%) বের করা
   const getMarkerPosition = () => {
     const { value, min, max } = finding;
     const range = max - min || 1;
@@ -34,7 +40,6 @@ export default function ResultCard({ finding }: { finding: FindingProps }) {
       const ratio = Math.min(1, (value - max) / (range * 0.8));
       return Math.max(74, Math.min(94, 74 + ratio * 20));
     }
-    // Normal zone: 30% to 70%
     return 30 + ((value - min) / range) * 40;
   };
 
@@ -65,7 +70,6 @@ export default function ResultCard({ finding }: { finding: FindingProps }) {
     <div
       className={`bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs transition-all duration-200 flex flex-col justify-between ${statusStyles.border}`}
     >
-      {/* Top Header */}
       <div>
         <div className="flex items-start justify-between gap-3">
           <div>
@@ -84,7 +88,6 @@ export default function ResultCard({ finding }: { finding: FindingProps }) {
           </span>
         </div>
 
-        {/* Measured Value */}
         <div className="mt-4 flex items-baseline gap-2">
           {isQualitative ? (
             <span className="text-2xl font-extrabold text-slate-900">
@@ -102,7 +105,6 @@ export default function ResultCard({ finding }: { finding: FindingProps }) {
           )}
         </div>
 
-        {/* Visual 3-Zone Clinical Range Meter */}
         {!isQualitative && (
           <div className="mt-5 mb-2">
             <div className="relative h-3 w-full rounded-full flex overflow-hidden bg-slate-100">
@@ -111,7 +113,6 @@ export default function ResultCard({ finding }: { finding: FindingProps }) {
               <div className="w-[30%] bg-rose-400/85" />
             </div>
 
-            {/* Marker Pin */}
             <div className="relative h-0">
               <div
                 style={{ left: `${markerPos}%` }}
@@ -123,7 +124,6 @@ export default function ResultCard({ finding }: { finding: FindingProps }) {
               </div>
             </div>
 
-            {/* Range Labels */}
             <div className="flex justify-between text-[11px] font-medium text-slate-500 mt-2.5">
               <span className="text-amber-700">Low (&lt;{finding.min})</span>
               <span className="text-emerald-700 font-semibold">
@@ -135,12 +135,17 @@ export default function ResultCard({ finding }: { finding: FindingProps }) {
         )}
       </div>
 
-      {/* Clinical Interpretation Box */}
+      {/* Clinical Interpretation Box (English & Bangla) */}
       <div className="mt-4 p-3.5 rounded-xl bg-slate-50 border border-slate-100 flex items-start gap-2.5">
         <Info className="w-4 h-4 text-teal-600 shrink-0 mt-0.5" />
-        <p className="text-xs text-slate-700 leading-relaxed">
-          {finding.interpretation}
-        </p>
+        <div className="space-y-1.5 text-xs leading-relaxed">
+          {(lang === "en" || lang === "both") && (
+            <p className="text-slate-700">{finding.interpretation}</p>
+          )}
+          {(lang === "bn" || lang === "both") && finding.interpretation_bn && (
+            <p className="text-teal-800 font-medium">{finding.interpretation_bn}</p>
+          )}
+        </div>
       </div>
     </div>
   );

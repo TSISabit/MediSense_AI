@@ -34,10 +34,11 @@ export default function HomePage() {
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<AnalysisResponse | null>(null);
+  const [reportLang, setReportLang] = useState<"both" | "en" | "bn">("both");
 
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8001";
 
-  // পেইজ ওপেন করার সাথে সাথেই Render সার্ভারকে ব্যাকগ্রাউন্ডে জাগিয়ে রাখবে
+  // পেইজ ওপেন করার সাথে সাথেই Render সার্ভারকে ব্যাকগ্রাউন্ডে জাগিয়ে রাখবে
   useEffect(() => {
     fetch(`${apiUrl}/`).catch(() => {});
   }, [apiUrl]);
@@ -286,18 +287,25 @@ export default function HomePage() {
         {/* ৪. অ্যানালাইসিস রেজাল্ট ও চ্যাটবট */}
         {result && (
           <section className="mx-auto mt-10 max-w-4xl space-y-6">
-            {/* AI Clinical Summary & Explanation Banner */}
-            <div className="rounded-2xl bg-gradient-to-r from-slate-900 to-slate-800 p-6 text-white shadow-md sm:p-7">
+            {/* Top Clinical Summary Banner */}
+            <div className="rounded-2xl bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 p-6 text-white shadow-md sm:p-7">
               <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
                 <div>
                   <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-teal-400">
                     <BrainCircuit className="h-4 w-4" />
                     <span>{result.report_type || "Clinical AI Analysis"}</span>
                   </div>
-                  <h2 className="mt-1 text-2xl font-bold">
-                    {result.ml_insight.category}
+                  <h2 className="mt-1.5 text-2xl font-bold tracking-tight">
+                    {reportLang === "bn" && result.ml_insight.category_bn
+                      ? result.ml_insight.category_bn
+                      : result.ml_insight.category}
                   </h2>
-                  <p className="mt-1 text-xs text-slate-300">
+                  {reportLang === "both" && result.ml_insight.category_bn && (
+                    <p className="mt-0.5 text-base font-medium text-teal-200">
+                      {result.ml_insight.category_bn}
+                    </p>
+                  )}
+                  <p className="mt-2 text-xs text-slate-300">
                     Patient: {result.patient.age} yrs, {result.patient.gender} •
                     AI Confidence:{" "}
                     <span className="font-semibold text-teal-300">
@@ -305,50 +313,132 @@ export default function HomePage() {
                     </span>
                   </p>
                 </div>
-                <div className="rounded-xl bg-white/10 px-4 py-2.5 text-xs text-slate-200 backdrop-blur-sm">
-                  <strong>Disclaimer:</strong> Informational screening only, not
-                  a clinical diagnosis.
+
+                {/* Language Switcher Pill */}
+                <div className="flex flex-col items-start gap-2 sm:items-end">
+                  <div className="inline-flex rounded-xl bg-white/10 p-1 text-xs font-semibold backdrop-blur-sm">
+                    {(["both", "en", "bn"] as const).map((mode) => (
+                      <button
+                        key={mode}
+                        type="button"
+                        onClick={() => setReportLang(mode)}
+                        className={`cursor-pointer rounded-lg px-3 py-1.5 transition ${
+                          reportLang === mode
+                            ? "bg-teal-500 text-white shadow-xs"
+                            : "text-slate-300 hover:text-white"
+                        }`}
+                      >
+                        {mode === "both"
+                          ? "EN + বাংলা"
+                          : mode === "en"
+                          ? "English"
+                          : "বাংলা"}
+                      </button>
+                    ))}
+                  </div>
+                  <span className="text-[11px] text-slate-400">
+                    Informational screening only, not a clinical diagnosis.
+                  </span>
                 </div>
               </div>
 
-              {result.ml_insight.detailed_explanation && (
-                <p className="mt-4 rounded-xl bg-white/5 p-4 text-sm leading-relaxed text-slate-200">
-                  {result.ml_insight.detailed_explanation}
-                </p>
-              )}
+              {/* Overall Explanation (English & Bangla) */}
+              <div className="mt-5 space-y-3 rounded-xl border border-white/10 bg-white/5 p-4">
+                {(reportLang === "en" || reportLang === "both") &&
+                  result.ml_insight.detailed_explanation && (
+                    <p className="text-sm leading-relaxed text-slate-100">
+                      {result.ml_insight.detailed_explanation}
+                    </p>
+                  )}
+                {(reportLang === "bn" || reportLang === "both") &&
+                  result.ml_insight.detailed_explanation_bn && (
+                    <p className="border-t border-white/10 pt-3 text-sm leading-relaxed text-teal-100 first:border-t-0 first:pt-0">
+                      {result.ml_insight.detailed_explanation_bn}
+                    </p>
+                  )}
+              </div>
+            </div>
 
-              <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                {result.ml_insight.possible_conditions &&
-                  result.ml_insight.possible_conditions.length > 0 && (
-                    <div className="rounded-xl bg-white/5 p-4">
-                      <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-amber-300">
-                        <Stethoscope className="h-4 w-4" />
-                        <span>Detected Patterns / Conditions</span>
-                      </div>
-                      <ul className="mt-2 space-y-1 text-xs text-slate-200">
-                        {result.ml_insight.possible_conditions.map(
-                          (cond, i) => (
-                            <li key={i}>• {cond}</li>
-                          ),
+            {/* User-Friendly Detected Patterns & Recommended Next Steps Cards */}
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+              {/* Detected Patterns Card */}
+              <div className="rounded-2xl border border-amber-200/80 bg-white p-5 shadow-xs">
+                <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+                    <Stethoscope className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-900">
+                      Detected Patterns / শনাক্তকৃত বিষয়
+                    </h3>
+                    <p className="text-xs text-slate-500">
+                      Key clinical observations
+                    </p>
+                  </div>
+                </div>
+                <ul className="mt-4 space-y-2.5">
+                  {(result.ml_insight.possible_conditions || []).map(
+                    (cond, i) => (
+                      <li
+                        key={i}
+                        className="flex items-start gap-2.5 rounded-xl bg-amber-50/50 p-3 text-sm text-slate-800"
+                      >
+                        <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-amber-500" />
+                        <div className="space-y-0.5">
+                          {(reportLang === "en" || reportLang === "both") && (
+                            <p className="font-medium text-slate-800">{cond}</p>
+                          )}
+                          {(reportLang === "bn" || reportLang === "both") &&
+                            result.ml_insight.possible_conditions_bn?.[i] && (
+                              <p className="text-slate-600">
+                                {result.ml_insight.possible_conditions_bn[i]}
+                              </p>
+                            )}
+                        </div>
+                      </li>
+                    ),
+                  )}
+                </ul>
+              </div>
+
+              {/* Recommended Next Steps Card */}
+              <div className="rounded-2xl border border-emerald-200/80 bg-white p-5 shadow-xs">
+                <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                    <CheckCircle className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-900">
+                      Recommended Next Steps / করণীয় পরামর্শ
+                    </h3>
+                    <p className="text-xs text-slate-500">
+                      Actionable steps for you
+                    </p>
+                  </div>
+                </div>
+                <ul className="mt-4 space-y-2.5">
+                  {(result.ml_insight.recommendations || []).map((rec, i) => (
+                    <li
+                      key={i}
+                      className="flex items-start gap-3 rounded-xl bg-emerald-50/50 p-3 text-sm text-slate-800"
+                    >
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-xs font-bold text-white">
+                        {i + 1}
+                      </span>
+                      <div className="space-y-0.5">
+                        {(reportLang === "en" || reportLang === "both") && (
+                          <p className="font-medium text-slate-800">{rec}</p>
                         )}
-                      </ul>
-                    </div>
-                  )}
-
-                {result.ml_insight.recommendations &&
-                  result.ml_insight.recommendations.length > 0 && (
-                    <div className="rounded-xl bg-white/5 p-4">
-                      <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-emerald-300">
-                        <CheckCircle className="h-4 w-4" />
-                        <span>Recommended Next Steps</span>
+                        {(reportLang === "bn" || reportLang === "both") &&
+                          result.ml_insight.recommendations_bn?.[i] && (
+                            <p className="text-slate-600">
+                              {result.ml_insight.recommendations_bn[i]}
+                            </p>
+                          )}
                       </div>
-                      <ul className="mt-2 space-y-1 text-xs text-slate-200">
-                        {result.ml_insight.recommendations.map((rec, i) => (
-                          <li key={i}>• {rec}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
+                    </li>
+                  ))}
+                </ul>
               </div>
             </div>
 
@@ -356,13 +446,20 @@ export default function HomePage() {
             {result.findings.length > 0 && (
               <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
                 {result.findings.map((item, index) => (
-                  <ResultCard key={`${item.test}-${index}`} finding={item} />
+                  <ResultCard
+                    key={`${item.test}-${index}`}
+                    finding={item}
+                    lang={reportLang}
+                  />
                 ))}
               </div>
             )}
 
             {/* Context-Aware AI Chatbot */}
-            <ReportChat result={result} />
+            <ReportChat
+              key={JSON.stringify(result.findings)}
+              result={result}
+            />
           </section>
         )}
       </main>
