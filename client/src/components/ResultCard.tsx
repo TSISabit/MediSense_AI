@@ -1,82 +1,146 @@
-import { TestFinding } from "@/types/report";
-import { AlertTriangle, CheckCircle2, Info } from "lucide-react";
+"use client";
 
-interface ResultCardProps {
-  item: TestFinding;
+import React from "react";
+import { AlertTriangle, CheckCircle2, ArrowDownCircle, Info } from "lucide-react";
+
+export interface FindingProps {
+  test: string;
+  value: number;
+  unit: string;
+  min: number;
+  max: number;
+  status: string;
+  description: string;
+  interpretation: string;
 }
 
-export default function ResultCard({ item }: ResultCardProps) {
-  const isNormal = item.status === "NORMAL";
-  const isLow = item.status === "LOW";
+export default function ResultCard({ finding }: { finding: FindingProps }) {
+  const status = finding.status.toUpperCase();
+  const isNormal = status === "NORMAL";
+  const isHigh = status === "HIGH";
+  const isQualitative =
+    finding.unit.toLowerCase() === "qualitative" ||
+    (finding.min === 0 && finding.max === 0);
 
-  const rangeSpan = item.max - item.min;
-  const extendedMin = Math.max(0, item.min - rangeSpan * 0.4);
-  const extendedMax = item.max + rangeSpan * 0.4;
-  const percentage = Math.min(
-    100,
-    Math.max(5, ((item.value - extendedMin) / (extendedMax - extendedMin)) * 100)
-  );
+  // রেঞ্জ মিটারে রোগীর মানের পজিশন (0% থেকে 100%) বের করা
+  const getMarkerPosition = () => {
+    const { value, min, max } = finding;
+    const range = max - min || 1;
+    if (value < min) {
+      const ratio = Math.max(0, 1 - (min - value) / (range * 0.8));
+      return Math.max(6, Math.min(26, 6 + ratio * 20));
+    }
+    if (value > max) {
+      const ratio = Math.min(1, (value - max) / (range * 0.8));
+      return Math.max(74, Math.min(94, 74 + ratio * 20));
+    }
+    // Normal zone: 30% to 70%
+    return 30 + ((value - min) / range) * 40;
+  };
+
+  const markerPos = getMarkerPosition();
+
+  const statusStyles = isNormal
+    ? {
+        badge: "bg-emerald-50 text-emerald-700 border-emerald-200",
+        dot: "bg-emerald-600 ring-emerald-200",
+        icon: <CheckCircle2 className="w-3.5 h-3.5" />,
+        border: "hover:border-emerald-300",
+      }
+    : isHigh
+    ? {
+        badge: "bg-rose-50 text-rose-700 border-rose-200",
+        dot: "bg-rose-600 ring-rose-200",
+        icon: <AlertTriangle className="w-3.5 h-3.5" />,
+        border: "hover:border-rose-300",
+      }
+    : {
+        badge: "bg-amber-50 text-amber-700 border-amber-200",
+        dot: "bg-amber-500 ring-amber-200",
+        icon: <ArrowDownCircle className="w-3.5 h-3.5" />,
+        border: "hover:border-amber-300",
+      };
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-all hover:shadow-md">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h3 className="text-lg font-semibold text-slate-900">{item.test}</h3>
-          <p className="mt-0.5 text-xs text-slate-500">{item.description}</p>
+    <div
+      className={`bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs transition-all duration-200 flex flex-col justify-between ${statusStyles.border}`}
+    >
+      {/* Top Header */}
+      <div>
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h4 className="font-bold text-slate-900 text-lg leading-snug">
+              {finding.test}
+            </h4>
+            <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
+              {finding.description}
+            </p>
+          </div>
+          <span
+            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border shrink-0 ${statusStyles.badge}`}
+          >
+            {statusStyles.icon}
+            {status}
+          </span>
         </div>
-        <span
-          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
-            isNormal
-              ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20"
-              : "bg-amber-50 text-amber-700 ring-1 ring-amber-600/20"
-          }`}
-        >
-          {isNormal ? (
-            <CheckCircle2 className="h-3.5 w-3.5" />
+
+        {/* Measured Value */}
+        <div className="mt-4 flex items-baseline gap-2">
+          {isQualitative ? (
+            <span className="text-2xl font-extrabold text-slate-900">
+              {isNormal ? "Normal / Negative" : "Abnormal / Positive"}
+            </span>
           ) : (
-            <AlertTriangle className="h-3.5 w-3.5" />
+            <>
+              <span className="text-3xl font-extrabold tracking-tight text-slate-900">
+                {finding.value}
+              </span>
+              <span className="text-sm font-medium text-slate-500">
+                {finding.unit}
+              </span>
+            </>
           )}
-          {item.status}
-        </span>
-      </div>
-
-      <div className="mt-4 flex items-baseline gap-2">
-        <span className="text-3xl font-bold text-slate-900">
-          {item.value.toLocaleString()}
-        </span>
-        <span className="text-sm font-medium text-slate-500">{item.unit}</span>
-        <span className="ml-auto text-xs text-slate-500">
-          Normal: {item.min.toLocaleString()} – {item.max.toLocaleString()} {item.unit}
-        </span>
-      </div>
-
-      <div className="mt-3">
-        <div className="relative h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
-          <div
-            className="absolute top-0 h-full bg-emerald-200"
-            style={{ left: "22%", width: "56%" }}
-          />
-          <div
-            className={`absolute top-0 h-full w-3 -translate-x-1/2 rounded-full ${
-              isNormal ? "bg-emerald-600" : "bg-amber-500"
-            }`}
-            style={{ left: `${percentage}%` }}
-          />
         </div>
+
+        {/* Visual 3-Zone Clinical Range Meter */}
+        {!isQualitative && (
+          <div className="mt-5 mb-2">
+            <div className="relative h-3 w-full rounded-full flex overflow-hidden bg-slate-100">
+              <div className="w-[30%] bg-amber-300/80 border-r border-white" />
+              <div className="w-[40%] bg-emerald-400/90 border-r border-white" />
+              <div className="w-[30%] bg-rose-400/85" />
+            </div>
+
+            {/* Marker Pin */}
+            <div className="relative h-0">
+              <div
+                style={{ left: `${markerPos}%` }}
+                className="absolute -top-3.5 -translate-x-1/2 flex flex-col items-center transition-all duration-500"
+              >
+                <div
+                  className={`w-4 h-4 rounded-full border-2 border-white shadow-md ring-4 ${statusStyles.dot}`}
+                />
+              </div>
+            </div>
+
+            {/* Range Labels */}
+            <div className="flex justify-between text-[11px] font-medium text-slate-500 mt-2.5">
+              <span className="text-amber-700">Low (&lt;{finding.min})</span>
+              <span className="text-emerald-700 font-semibold">
+                Optimal: {finding.min}–{finding.max} {finding.unit}
+              </span>
+              <span className="text-rose-700">High (&gt;{finding.max})</span>
+            </div>
+          </div>
+        )}
       </div>
 
-      <div className="mt-4 flex items-start gap-2 rounded-xl bg-slate-50 p-3 text-xs text-slate-700">
-        <Info className="mt-0.5 h-4 w-4 shrink-0 text-teal-600" />
-        <span>
-          {item.interpretation}{" "}
-          {!isNormal && (
-            <strong className="font-medium text-slate-900">
-              {isLow
-                ? "Consider discussing iron/vitamin levels with a physician."
-                : "Consult a healthcare provider for clinical evaluation."}
-            </strong>
-          )}
-        </span>
+      {/* Clinical Interpretation Box */}
+      <div className="mt-4 p-3.5 rounded-xl bg-slate-50 border border-slate-100 flex items-start gap-2.5">
+        <Info className="w-4 h-4 text-teal-600 shrink-0 mt-0.5" />
+        <p className="text-xs text-slate-700 leading-relaxed">
+          {finding.interpretation}
+        </p>
       </div>
     </div>
   );

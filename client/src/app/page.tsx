@@ -5,6 +5,7 @@ import Navbar from "@/components/Navbar";
 import ResultCard from "@/components/ResultCard";
 import ReportChat from "@/components/ReportChat";
 import { AnalysisResponse } from "@/types/report";
+import HowItWorks from "@/components/HowItWorks";
 import {
   BrainCircuit,
   FileText,
@@ -265,6 +266,8 @@ export default function HomePage() {
             </div>
           </form>
         </div>
+        
+        {!result && <HowItWorks />}
 
         {result && (
           <section className="mx-auto mt-10 max-w-4xl space-y-6">
@@ -338,7 +341,7 @@ export default function HomePage() {
             {result.findings.length > 0 && (
               <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
                 {result.findings.map((item, index) => (
-                  <ResultCard key={`${item.test}-${index}`} item={item} />
+                  <ResultCard key={`${item.test}-${index}`} finding={item} />
                 ))}
               </div>
             )}
