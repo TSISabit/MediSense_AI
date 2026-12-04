@@ -25,7 +25,7 @@ body {
   font-family: Arial, Helvetica, sans-serif;
 }
 
-/* Global Dark Mode Styles */
+/* Polished Dark Mode Styles */
 html.dark {
   color-scheme: dark;
 }
@@ -34,10 +34,18 @@ html.dark body,
 html.dark .bg-slate-50,
 html.dark .bg-slate-50\/50,
 html.dark .bg-slate-50\/70 {
-  background-color: #0b1120 !important;
+  background-color: #090e1a !important;
   color: #f1f5f9 !important;
 }
 
+/* Navbar Fix */
+html.dark header,
+html.dark .bg-white\/90 {
+  background-color: rgba(15, 23, 42, 0.88) !important;
+  border-color: #1e293b !important;
+}
+
+/* Cards & Surfaces */
 html.dark .bg-white {
   background-color: #111827 !important;
   color: #f1f5f9 !important;
@@ -47,14 +55,33 @@ html.dark .bg-slate-100 {
   background-color: #1e293b !important;
 }
 
+/* Badges & Icon Boxes Fix */
+html.dark .bg-teal-50,
+html.dark .bg-teal-100,
+html.dark .bg-teal-100\/80 {
+  background-color: rgba(20, 184, 166, 0.14) !important;
+  border-color: rgba(20, 184, 166, 0.3) !important;
+}
+
+html.dark .text-teal-700,
+html.dark .text-teal-800 {
+  color: #5eead4 !important;
+}
+
+html.dark .border-teal-100 {
+  border-color: rgba(20, 184, 166, 0.25) !important;
+}
+
+/* Borders */
 html.dark .border-slate-100,
 html.dark .border-slate-200,
 html.dark .border-slate-200\/80,
 html.dark .border-slate-200\/90,
 html.dark .border-slate-300 {
-  border-color: #1f2937 !important;
+  border-color: #1e293b !important;
 }
 
+/* Typography */
 html.dark .text-slate-900,
 html.dark .text-slate-800 {
   color: #f8fafc !important;
@@ -69,6 +96,7 @@ html.dark .text-slate-500 {
   color: #94a3b8 !important;
 }
 
+/* Inputs & Form */
 html.dark input,
 html.dark select {
   background-color: #0f172a !important;
@@ -76,10 +104,32 @@ html.dark select {
   border-color: #334155 !important;
 }
 
+/* Status & Action Cards */
+html.dark .bg-amber-50,
 html.dark .bg-amber-50\/50 {
-  background-color: rgba(245, 158, 11, 0.1) !important;
+  background-color: rgba(245, 158, 11, 0.12) !important;
+  border-color: rgba(245, 158, 11, 0.25) !important;
 }
 
+html.dark .bg-emerald-50,
 html.dark .bg-emerald-50\/50 {
-  background-color: rgba(16, 185, 129, 0.1) !important;
+  background-color: rgba(16, 185, 129, 0.12) !important;
+  border-color: rgba(16, 185, 129, 0.25) !important;
+}
+
+html.dark .bg-rose-50 {
+  background-color: rgba(244, 63, 94, 0.12) !important;
+  border-color: rgba(244, 63, 94, 0.25) !important;
+}
+
+html.dark .text-amber-700 {
+  color: #fcd34d !important;
+}
+
+html.dark .text-emerald-700 {
+  color: #6ee7b7 !important;
+}
+
+html.dark .text-rose-700 {
+  color: #fda4af !important;
 }
