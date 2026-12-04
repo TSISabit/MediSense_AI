@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Navbar from "@/components/Navbar";
 import ResultCard from "@/components/ResultCard";
 import ReportChat from "@/components/ReportChat";
-import { AnalysisResponse } from "@/types/report";
 import HowItWorks from "@/components/HowItWorks";
+import { AnalysisResponse } from "@/types/report";
 import {
   BrainCircuit,
   FileText,
@@ -36,6 +36,11 @@ export default function HomePage() {
   const [result, setResult] = useState<AnalysisResponse | null>(null);
 
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8001";
+
+  // পেইজ ওপেন করার সাথে সাথেই Render সার্ভারকে ব্যাকগ্রাউন্ডে জাগিয়ে রাখবে
+  useEffect(() => {
+    fetch(`${apiUrl}/`).catch(() => {});
+  }, [apiUrl]);
 
   const compressImage = (imageFile: File): Promise<File> => {
     return new Promise((resolve) => {
@@ -91,7 +96,9 @@ export default function HomePage() {
   const handleFileAnalyze = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!file) {
-      setError("Please upload any medical report (PDF or Image), or click 'Try Multi-Disease Demo'.");
+      setError(
+        "Please upload any medical report (PDF or Image), or click 'Try Multi-Disease Demo'.",
+      );
       return;
     }
 
@@ -123,9 +130,13 @@ export default function HomePage() {
       setResult(data);
     } catch (err: unknown) {
       if (err instanceof Error && err.name === "AbortError") {
-        setError("Server took too long (Render cold start). Please click 'Analyze Uploaded Report' one more time now that the server is awake!");
+        setError(
+          "Server took too long (Render cold start). Please click 'Analyze Uploaded Report' one more time now that the server is awake!",
+        );
       } else {
-        setError(err instanceof Error ? err.message : "Server connection failed.");
+        setError(
+          err instanceof Error ? err.message : "Server connection failed.",
+        );
       }
     } finally {
       clearTimeout(timeoutId);
@@ -162,6 +173,7 @@ export default function HomePage() {
       <Navbar />
 
       <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+        {/* ১. Hero Heading */}
         <div className="mx-auto max-w-2xl text-center">
           <div className="inline-flex items-center gap-2 rounded-full bg-teal-100/80 px-3.5 py-1 text-xs font-semibold text-teal-800">
             <Sparkles className="h-3.5 w-3.5" />
@@ -178,7 +190,11 @@ export default function HomePage() {
           </p>
         </div>
 
-        <div className="mx-auto mt-8 max-w-3xl rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+        {/* ২. ইন্ট্রো সেকশন (আপলোড বক্সের ঠিক উপরে) */}
+        {!result && <HowItWorks />}
+
+        {/* ৩. রিপোর্ট আপলোড বক্স */}
+        <div className="mx-auto mt-10 max-w-3xl rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
           <form onSubmit={handleFileAnalyze} className="space-y-6">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
@@ -266,9 +282,8 @@ export default function HomePage() {
             </div>
           </form>
         </div>
-        
-        {!result && <HowItWorks />}
 
+        {/* ৪. অ্যানালাইসিস রেজাল্ট ও চ্যাটবট */}
         {result && (
           <section className="mx-auto mt-10 max-w-4xl space-y-6">
             {/* AI Clinical Summary & Explanation Banner */}

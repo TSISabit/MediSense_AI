@@ -1,7 +1,15 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
-import { Bot, Send, User, Sparkles, Maximize2, Minimize2, ArrowLeft } from "lucide-react";
+import {
+  Bot,
+  Send,
+  User,
+  Sparkles,
+  Maximize2,
+  Minimize2,
+  ArrowLeft,
+} from "lucide-react";
 import { AnalysisResponse } from "@/types/report";
 
 interface Message {
@@ -62,6 +70,25 @@ export default function ReportChat({ result }: ReportChatProps) {
   const apiUrl =
     process.env.NEXT_PUBLIC_API_URL || "https://medisense-ai-nd4m.onrender.com";
 
+  // নতুন রিপোর্ট আপলোড হলেই আগের চ্যাট রিসেট হয়ে যাবে
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setMessages([
+      {
+        role: "assistant",
+        content:
+          "Hello! আমি আপনার রিপোর্টটি বিশ্লেষণ করেছি। রিপোর্টটি নিয়ে আপনার যেকোনো প্রশ্ন ইংরেজি বা বাংলায় জিজ্ঞেস করতে পারেন (যেমন: 'আমার কী সমস্যা হয়েছে?' বা 'কী খাবার খাওয়া উচিত?')।",
+      },
+    ]);
+    setInput("");
+    setIsFullScreen(false);
+  }, [result]);
+
+  useEffect(() => {
+    if (messages.length > 1) {
+      messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [messages, isFullScreen]);
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, isFullScreen]);
@@ -70,7 +97,7 @@ export default function ReportChat({ result }: ReportChatProps) {
     const findingsText = result.findings
       .map(
         (f) =>
-          `- ${f.test}: ${f.value} ${f.unit} (Normal: ${f.min}-${f.max} ${f.unit}, Status: ${f.status})`
+          `- ${f.test}: ${f.value} ${f.unit} (Normal: ${f.min}-${f.max} ${f.unit}, Status: ${f.status})`,
       )
       .join("\n");
 
@@ -104,7 +131,8 @@ ${findingsText}`;
       });
 
       const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || `Server Error (${res.status})`);
+      if (!res.ok)
+        throw new Error(data.detail || `Server Error (${res.status})`);
 
       setMessages((prev) => [
         ...prev,
@@ -204,7 +232,9 @@ ${findingsText}`;
                   : "bg-white text-slate-800 border border-slate-200/80 shadow-xs rounded-tl-sm"
               }`}
             >
-              {msg.role === "assistant" ? formatMessage(msg.content) : msg.content}
+              {msg.role === "assistant"
+                ? formatMessage(msg.content)
+                : msg.content}
             </div>
 
             {msg.role === "user" && (
